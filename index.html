@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Liquid Sort · Döküm Prototipi</title>
+<meta name="claude:search" content="Oynanabilir bir renk sıralama oyunu prototipi. Şişeye dokunup başka bir şişeye dökerek aynı renk sıvıları bir araya topluyorsun; şişe eğilir, sıvı yerçekimine göre yatay kalır ve akarak hedefe geçer. Dumanlı mavi zeminde cam şişeler, buzlu ve kilitli bölümler, geri alma ve ipucu düğmeleri var. Water sort / color sort puzzle.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/lora@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito-sans@5/index.css">
+<style>
+  html,body{margin:0;height:100%;background:#8fa9bd;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  body{display:flex;align-items:center;justify-content:center;font-family:"Nunito Sans Variable","Nunito Sans",system-ui,sans-serif}
+  #wrap{position:relative;border-radius:28px;overflow:hidden;box-shadow:0 12px 40px rgba(40,60,85,.35)}
+  canvas{display:block}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" aria-label="Liquid Sort döküm prototipi"></canvas></div>
+<script>
+"use strict";
+const BACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="374" viewBox="0 0 180 374" fill="none"><g id="sise-bos-cam-govde">
+<path id="Vector" d="M65 25C67 55 63 77 50 104C38 130 23 149 15.5 179C5.00003 218 5.00003 258 12 295C17 323 25 344 35 352C52 366 128 366 145 352C155 344 163 323 168 295C175 258 175 218 164.5 179C157 149 142 130 130 104C117 77 113 55 115 25H65Z" fill="url(#paint0_linear_0_1)" />
+<path id="Vector_2" d="M71 25C73 54 68 81 55 108C43 133 29 153 22 181C11 220 12 258 18 292C23 319 29 338 39 345C55 355 125 355 141 345C151 338 157 319 162 292C168 258 169 220 158 181C151 153 137 133 125 108C112 81 107 54 109 25H71Z" fill="url(#paint1_radial_0_1)" />
+<path id="Vector_3" d="M68 31C70 64 61 91 46 120C31 149 19 165 15 202C9 241 12 276 18 304C21 319 28 335 35 342C24 315 20 265 24 226C28 183 41 154 54 125C67 94 73 60 72 32L68 31Z" fill="url(#paint2_linear_0_1)" />
+<path id="Vector_4" opacity="0.69" d="M108 32C108 60 111 83 123 109C136 137 152 162 160 193C170 233 165 285 154 319L143 341C151 306 153 273 153 238C153 189 141 155 123 122C109 96 102 61 104 34L108 32Z" fill="url(#paint3_linear_0_1)" />
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1" x1="7.12146" y1="25" x2="172.879" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#254765" stop-opacity="0.46" />
+<stop offset="0.042" stop-color="#DDF2FF" stop-opacity="0.44" />
+<stop offset="0.115" stop-color="#E4F5FF" stop-opacity="0.27" />
+<stop offset="0.25" stop-color="#BFE0F9" stop-opacity="0.15" />
+<stop offset="0.45" stop-color="#426682" stop-opacity="0.045" />
+<stop offset="0.55" stop-color="#426782" stop-opacity="0.05" />
+<stop offset="0.74" stop-color="#A8C8E1" stop-opacity="0.16" />
+<stop offset="0.865" stop-color="#EAF7FF" stop-opacity="0.31" />
+<stop offset="0.937" stop-color="#AAD2EC" stop-opacity="0.24" />
+<stop offset="0.975" stop-color="#EFFAFF" stop-opacity="0.53" />
+<stop offset="1" stop-color="#254768" stop-opacity="0.63" />
+</linearGradient>
+<radialGradient id="paint1_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(90 244.425) scale(73.3682 157.2)">
+<stop stop-color="#163D60" stop-opacity="0.16" />
+<stop offset="0.65" stop-color="#315876" stop-opacity="0.13" />
+<stop offset="1" stop-color="#34546E" stop-opacity="0" />
+</radialGradient>
+<linearGradient id="paint2_linear_0_1" x1="11.7295" y1="31" x2="11.7295" y2="342" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B7DDF5" stop-opacity="0" />
+<stop offset="0.34" stop-color="#EAF5FF" stop-opacity="0.08" />
+<stop offset="0.68" stop-color="#EAF5FF" stop-opacity="0.2" />
+<stop offset="1" stop-color="#EAF5FF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint3_linear_0_1" x1="103.664" y1="32" x2="165.397" y2="32" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EAF7FF" stop-opacity="0" />
+<stop offset="0.32" stop-color="#EAF7FF" stop-opacity="0.38" />
+<stop offset="0.55" stop-color="#EAF7FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#EAF7FF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint4_linear_0_1" x1="7.12146" y1="25" x2="172.879" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3FBFF" />
+<stop offset="0.024" stop-color="#E1F5FF" />
+<stop offset="0.059" stop-color="#3C6082" />
+<stop offset="0.145" stop-color="#E3F4FF" />
+<stop offset="0.26" stop-color="#5E86A6" />
+<stop offset="0.5" stop-color="#2D5070" />
+<stop offset="0.736" stop-color="#6487A8" />
+<stop offset="0.862" stop-color="#EFFAFF" />
+<stop offset="0.941" stop-color="#3F5D7E" />
+<stop offset="0.974" stop-color="#EFFAFF" />
+<stop offset="1" stop-color="#FBFEFF" />
+</linearGradient>
+<linearGradient id="paint5_linear_0_1" x1="13.5748" y1="25" x2="166.425" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3FBFF" stop-opacity="0.85" />
+<stop offset="0.13" stop-color="#C7E8FF" stop-opacity="0.63" />
+<stop offset="0.34" stop-color="#E2F6FF" stop-opacity="0" />
+<stop offset="0.65" stop-color="#E2F6FF" stop-opacity="0" />
+<stop offset="0.88" stop-color="#FBFEFF" stop-opacity="0.8" />
+<stop offset="1" stop-color="#F7FCFF" stop-opacity="0.76" />
+</linearGradient>
+<linearGradient id="paint6_linear_0_1" x1="17.561" y1="35" x2="17.561" y2="339" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.48" />
+<stop offset="0.17" stop-color="white" stop-opacity="0.47" />
+<stop offset="0.4" stop-color="#F4FAFF" stop-opacity="0.77" />
+<stop offset="0.62" stop-color="#F2FAFF" stop-opacity="0.62" />
+<stop offset="0.82" stop-color="#CCE7F9" stop-opacity="0.25" />
+<stop offset="1" stop-color="#EAF8FF" stop-opacity="0.26" />
+</linearGradient>
+<linearGradient id="paint7_linear_0_1" x1="41" y1="35" x2="41" y2="205" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.48" />
+<stop offset="0.17" stop-color="white" stop-opacity="0.47" />
+<stop offset="0.4" stop-color="#F4FAFF" stop-opacity="0.77" />
+<stop offset="0.62" stop-color="#F2FAFF" stop-opacity="0.62" />
+<stop offset="0.82" stop-color="#CCE7F9" stop-opacity="0.25" />
+<stop offset="1" stop-color="#EAF8FF" stop-opacity="0.26" />
+</linearGradient>
+<linearGradient id="paint8_linear_0_1" x1="104.559" y1="33" x2="104.559" y2="338" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.6" />
+<stop offset="0.22" stop-color="white" stop-opacity="0.89" />
+<stop offset="0.42" stop-color="#FAFFFF" stop-opacity="0.96" />
+<stop offset="0.63" stop-color="#F1FAFF" stop-opacity="0.62" />
+<stop offset="0.9" stop-color="#D4EBF9" stop-opacity="0.24" />
+<stop offset="1" stop-color="white" stop-opacity="0.13" />
+</linearGradient>
+<radialGradient id="paint9_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(45 334) rotate(18) scale(9 5)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<radialGradient id="paint10_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(132 177) rotate(-25) scale(2.10001 5)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<radialGradient id="paint11_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 119) rotate(-20) scale(1.15 3.25)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<linearGradient id="paint12_linear_0_1" x1="28" y1="340" x2="28" y2="361.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B4D9EF" stop-opacity="0" />
+<stop offset="0.35" stop-color="#C8E7FC" stop-opacity="0.22" />
+<stop offset="0.57" stop-color="#2E5274" stop-opacity="0.81" />
+<stop offset="0.78" stop-color="#284D70" stop-opacity="0.87" />
+<stop offset="0.92" stop-color="#D5EDFC" stop-opacity="0.8" />
+<stop offset="1" stop-color="#E7F9FF" stop-opacity="0.83" />
+</linearGradient>
+<linearGradient id="paint13_linear_0_1" x1="30" y1="345" x2="150" y2="345" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E5F7FF" stop-opacity="0" />
+<stop offset="0.15" stop-color="white" stop-opacity="0.95" />
+<stop offset="0.3" stop-color="#E7F6FF" stop-opacity="0.63" />
+<stop offset="0.49" stop-color="#A6CCE8" stop-opacity="0.3" />
+<stop offset="0.72" stop-color="#EBF8FF" stop-opacity="0.71" />
+<stop offset="0.84" stop-color="white" stop-opacity="0.95" />
+<stop offset="1" stop-color="#F5FBFF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint14_linear_0_1" x1="41" y1="352.4" x2="139" y2="352.4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E5F7FF" stop-opacity="0" />
+<stop offset="0.15" stop-color="white" stop-opacity="0.95" />
+<stop offset="0.3" stop-color="#E7F6FF" stop-opacity="0.63" />
+<stop offset="0.49" stop-color="#A6CCE8" stop-opacity="0.3" />
+<stop offset="0.72" stop-color="#EBF8FF" stop-opacity="0.71" />
+<stop offset="0.84" stop-color="white" stop-opacity="0.95" />
+<stop offset="1" stop-color="#F5FBFF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint15_linear_0_1" x1="45" y1="335.6" x2="135" y2="335.6" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5EFFF" stop-opacity="0.1" />
+<stop offset="0.23" stop-color="#D5EFFF" stop-opacity="0.83" />
+<stop offset="0.48" stop-color="#EAF9FF" stop-opacity="0.48" />
+<stop offset="0.72" stop-color="#D5EFFF" stop-opacity="0.83" />
+<stop offset="1" stop-color="#D5EFFF" stop-opacity="0.1" />
+</linearGradient>
+<linearGradient id="paint16_linear_0_1" x1="59.3" y1="6.80005" x2="120.7" y2="6.80005" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F7FCFF" />
+<stop offset="0.042" stop-color="#EFF9FF" />
+<stop offset="0.092" stop-color="#496C8D" />
+<stop offset="0.165" stop-color="#233C5B" />
+<stop offset="0.258" stop-color="#A2C1DA" stop-opacity="0.89" />
+<stop offset="0.37" stop-color="#D5E9F8" stop-opacity="0.75" />
+<stop offset="0.58" stop-color="#ACD2E9" stop-opacity="0.55" />
+<stop offset="0.775" stop-color="#B9D5EC" stop-opacity="0.84" />
+<stop offset="0.83" stop-color="#F6FCFF" />
+<stop offset="0.895" stop-color="#F9FEFF" />
+<stop offset="0.943" stop-color="#4D7192" />
+<stop offset="1" stop-color="#F4FDFF" />
+</linearGradient>
+<linearGradient id="paint17_linear_0_1" x1="59.4" y1="6.80005" x2="120.6" y2="6.80005" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EAF7FF" />
+<stop offset="0.17" stop-color="#F9FDFF" />
+<stop offset="0.42" stop-color="#93B6CE" />
+<stop offset="0.65" stop-color="#EBF9FF" />
+<stop offset="0.84" stop-color="#F8FDFF" />
+<stop offset="1" stop-color="#BCD9EE" />
+</linearGradient>
+<linearGradient id="paint18_linear_0_1" x1="64.5" y1="8.71008" x2="64.5" y2="18.7901" gradientUnits="userSpaceOnUse">
+<stop stop-color="#142F4E" stop-opacity="0.86" />
+<stop offset="0.19" stop-color="#355A7C" stop-opacity="0.82" />
+<stop offset="0.42" stop-color="#5F88A7" stop-opacity="0.58" />
+<stop offset="0.66" stop-color="#779DB9" stop-opacity="0.54" />
+<stop offset="1" stop-color="#A5CDE4" stop-opacity="0.32" />
+</linearGradient>
+</defs>
+</svg>`;
+const FRONT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="374" viewBox="0 0 180 374" fill="none"><g id="sise-bos-cam-yansimalari">
+<path id="Vector_5" d="M65 25C67 55 63 77 50 104C38 130 23 149 15.5 179C5.00003 218 5.00003 258 12 295C17 323 25 344 35 352C52 366 128 366 145 352C155 344 163 323 168 295C175 258 175 218 164.5 179C157 149 142 130 130 104C117 77 113 55 115 25H65Z" stroke-width="3.75" stroke="#2C4C67" stroke-opacity="0.5" />
+<path id="Vector_6" d="M65 25C67 55 63 77 50 104C38 130 23 149 15.5 179C5.00003 218 5.00003 258 12 295C17 323 25 344 35 352C52 366 128 366 145 352C155 344 163 323 168 295C175 258 175 218 164.5 179C157 149 142 130 130 104C117 77 113 55 115 25H65Z" stroke-width="2.45" stroke="url(#paint4_linear_0_1)" />
+<path id="Vector_7" d="M71 25C73 54 68 81 55 108C43 133 29 153 22 181C11 220 12 258 18 292C23 319 29 338 39 345C55 355 125 355 141 345C151 338 157 319 162 292C168 258 169 220 158 181C151 153 137 133 125 108C112 81 107 54 109 25H71Z" stroke-width="1.06" stroke="url(#paint5_linear_0_1)" />
+<path id="Vector_8" d="M67.3 30C68.3 56 64 79 51 106C40 132 24 152 17 181C7.00004 222 8.00004 265 15.2 299C20 323 26 340 36 350" stroke-width="1.05" stroke-linecap="round" stroke="#F4FCFF" stroke-opacity="0.76" />
+<path id="Vector_9" d="M112.8 30C112 56 117.4 79.4 131 108C143 133 158 153 165 183C174 220 173 262 165.7 299C161.4 322 154.5 343 144 351" stroke-width="1.12" stroke-linecap="round" stroke="#F2FAFF" stroke-opacity="0.77" />
+<path id="Vector_10" d="M72.5 36C72.9 62 66 88 55 114C43 140 27 163 22 196C15 230 17 273 23 300C27 320 34 335 42 339C37 328 33 310 30 294C25 266 24 234 30 207C35 178 48 154 58 130C70 102 77 70 76.8 35L72.5 36Z" fill="url(#paint6_linear_0_1)" />
+<path id="Vector_11" opacity="0.19" d="M85 35C85 76 77 102 67 128C57 156 47 168 41 205C45 172 53 152 62 127C72 101 79 69 79.2 36L85 35Z" fill="url(#paint7_linear_0_1)" />
+<path id="Vector_12" d="M104.6 33C104 66 110 89 122 114C134 141 146 161 151.5 191C159 227 158 275 152.2 304C149.3 320 145.5 332 141 338C151.5 334 157.5 316 161.7 290C169 237 164.2 203 156 176C148 151 136.2 130 127 108C115.5 82 110.4 59 111.2 33H104.6Z" fill="url(#paint8_linear_0_1)" />
+<path id="Vector_13" opacity="0.62" d="M113 71C116 85 121 99 127 112C133 126 140 138 146 152" stroke-width="1.26" stroke-linecap="round" stroke="white" />
+<path id="Vector_14" opacity="0.61" d="M43.4549 338.755C48.1822 340.291 52.7062 339.407 53.5595 336.781C54.4129 334.155 51.2724 330.781 46.5451 329.245C41.8178 327.709 37.2938 328.593 36.4405 331.219C35.5872 333.845 38.7276 337.219 43.4549 338.755Z" fill="url(#paint9_radial_0_1)" />
+<path id="Vector_15" opacity="0.56" d="M134.113 181.532C135.164 181.041 135.07 178.615 133.903 176.112C132.736 173.61 130.938 171.978 129.887 172.468C128.836 172.959 128.93 175.385 130.097 177.887C131.264 180.39 133.062 182.022 134.113 181.532Z" fill="url(#paint10_radial_0_1)" />
+<path id="Vector_16" opacity="0.48" d="M121.112 122.054C121.708 121.837 121.695 120.293 121.081 118.607C120.467 116.92 119.485 115.729 118.889 115.946C118.292 116.163 118.306 117.707 118.919 119.393C119.533 121.08 120.515 122.271 121.112 122.054Z" fill="url(#paint11_radial_0_1)" />
+<path id="Vector_17" d="M28 340C42 345 60 347 90 346C120 347 138 345 152 340C147 351 139 355 129 358C111 363 68 363 51 358C41 355 33 351 28 340Z" fill="url(#paint12_linear_0_1)" />
+<path id="Vector_18" d="M30 345C45 353 59 356 90 356.5C120 356 135 353 150 345" stroke-width="2.7" stroke-linecap="round" stroke="url(#paint13_linear_0_1)" />
+<path id="Vector_19" opacity="0.9" d="M41 352.4C57 361 121 361 139 352.4" stroke-width="2.2" stroke-linecap="round" stroke="url(#paint14_linear_0_1)" />
+<path id="Vector_20" d="M57 359C73 362 105 362 120 359" stroke-width="1.4" stroke-linecap="round" stroke="#203F5D" stroke-opacity="0.62" />
+<path id="Vector_21" d="M90 352.4C114.853 352.4 135 348.639 135 344C135 339.361 114.853 335.6 90 335.6C65.1472 335.6 45 339.361 45 344C45 348.639 65.1472 352.4 90 352.4Z" fill="#4D7294" fill-opacity="0.25" stroke-width="1.3" stroke="url(#paint15_linear_0_1)" />
+<path id="Vector_22" d="M123 343.6C123 346.803 108.225 349.4 90 349.4C71.7746 349.4 57 346.803 57 343.6C57 340.397 71.7746 337.8 90 337.8C108.225 337.8 123 340.397 123 343.6Z" stroke-width="1.05" stroke="#E8F7FF" stroke-opacity="0.66" />
+<path id="Vector_23" d="M53 345C57 349 68 350 75 350.7M106 350.8C115 350.5 124 348.6 127 346" stroke-width="1.25" stroke-linecap="round" stroke="#E5F5FF" stroke-opacity="0.77" />
+</g>
+<g id="sise-bos-cam-agiz">
+<path id="Vector_24" d="M59.3 14.2C59.5 9.50005 74 6.80005 90 6.80005C106 6.80005 120.5 9.50005 120.7 14.2L120.1 25C119.7 31.4 107.1 35.1 90 35.1C72.9 35.1 60.3 31.4 59.9 25L59.3 14.2Z" fill="url(#paint16_linear_0_1)" stroke-width="1.8" stroke="#294967" />
+<path id="Vector_25" d="M60.1 15.6001L60.9 24.4001C61.1 29.9001 74.6 33.9001 90 33.9001C105.4 33.9001 118.9 29.9001 119.1 24.4001L119.9 15.6001" stroke-width="1.05" stroke-linecap="round" stroke="#EEFAFF" stroke-opacity="0.8" />
+<path id="Vector_26" d="M64.4 18.8001L65 26.3001M114.2 18.6001L113.3 26.5001" stroke-width="2.6" stroke-linecap="round" stroke="white" stroke-opacity="0.92" />
+<path id="Vector_27" d="M75 21.3L75.4 29M98 22L98.1 29.1" stroke-width="2.5" stroke-linecap="round" stroke="#D4EBFA" stroke-opacity="0.43" />
+<path id="Vector_28" d="M90 21.4C106.9 21.4 120.6 18.1317 120.6 14.1C120.6 10.0684 106.9 6.80005 90 6.80005C73.1 6.80005 59.4 10.0684 59.4 14.1C59.4 18.1317 73.1 21.4 90 21.4Z" fill="url(#paint17_linear_0_1)" stroke-width="0.94" stroke="#F8FDFF" />
+<path id="Vector_29" d="M90 18.7901C104.083 18.7901 115.5 16.5336 115.5 13.7501C115.5 10.9666 104.083 8.71008 90 8.71008C75.9167 8.71008 64.5 10.9666 64.5 13.7501C64.5 16.5336 75.9167 18.7901 90 18.7901Z" fill="url(#paint18_linear_0_1)" />
+<path id="Vector_30" d="M65.4 13.7C69.5 7.35003 109 6.90003 114.6 13.5" stroke-width="1.16" stroke-linecap="round" stroke="#F6FBFF" />
+<path id="Vector_31" d="M68.2 17.4C77 20.8 101.4 21.5 112.4 16.8" stroke-width="1.08" stroke-linecap="round" stroke="white" stroke-opacity="0.94" />
+<path id="Vector_32" d="M66.4 28.8C76 33.4 101 33.6 113.6 29" stroke-width="0.95" stroke-linecap="round" stroke="#E8F6FF" stroke-opacity="0.64" />
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1" x1="7.12146" y1="25" x2="172.879" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#254765" stop-opacity="0.46" />
+<stop offset="0.042" stop-color="#DDF2FF" stop-opacity="0.44" />
+<stop offset="0.115" stop-color="#E4F5FF" stop-opacity="0.27" />
+<stop offset="0.25" stop-color="#BFE0F9" stop-opacity="0.15" />
+<stop offset="0.45" stop-color="#426682" stop-opacity="0.045" />
+<stop offset="0.55" stop-color="#426782" stop-opacity="0.05" />
+<stop offset="0.74" stop-color="#A8C8E1" stop-opacity="0.16" />
+<stop offset="0.865" stop-color="#EAF7FF" stop-opacity="0.31" />
+<stop offset="0.937" stop-color="#AAD2EC" stop-opacity="0.24" />
+<stop offset="0.975" stop-color="#EFFAFF" stop-opacity="0.53" />
+<stop offset="1" stop-color="#254768" stop-opacity="0.63" />
+</linearGradient>
+<radialGradient id="paint1_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(90 244.425) scale(73.3682 157.2)">
+<stop stop-color="#163D60" stop-opacity="0.16" />
+<stop offset="0.65" stop-color="#315876" stop-opacity="0.13" />
+<stop offset="1" stop-color="#34546E" stop-opacity="0" />
+</radialGradient>
+<linearGradient id="paint2_linear_0_1" x1="11.7295" y1="31" x2="11.7295" y2="342" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B7DDF5" stop-opacity="0" />
+<stop offset="0.34" stop-color="#EAF5FF" stop-opacity="0.08" />
+<stop offset="0.68" stop-color="#EAF5FF" stop-opacity="0.2" />
+<stop offset="1" stop-color="#EAF5FF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint3_linear_0_1" x1="103.664" y1="32" x2="165.397" y2="32" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EAF7FF" stop-opacity="0" />
+<stop offset="0.32" stop-color="#EAF7FF" stop-opacity="0.38" />
+<stop offset="0.55" stop-color="#EAF7FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#EAF7FF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint4_linear_0_1" x1="7.12146" y1="25" x2="172.879" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3FBFF" />
+<stop offset="0.024" stop-color="#E1F5FF" />
+<stop offset="0.059" stop-color="#3C6082" />
+<stop offset="0.145" stop-color="#E3F4FF" />
+<stop offset="0.26" stop-color="#5E86A6" />
+<stop offset="0.5" stop-color="#2D5070" />
+<stop offset="0.736" stop-color="#6487A8" />
+<stop offset="0.862" stop-color="#EFFAFF" />
+<stop offset="0.941" stop-color="#3F5D7E" />
+<stop offset="0.974" stop-color="#EFFAFF" />
+<stop offset="1" stop-color="#FBFEFF" />
+</linearGradient>
+<linearGradient id="paint5_linear_0_1" x1="13.5748" y1="25" x2="166.425" y2="25" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F3FBFF" stop-opacity="0.85" />
+<stop offset="0.13" stop-color="#C7E8FF" stop-opacity="0.63" />
+<stop offset="0.34" stop-color="#E2F6FF" stop-opacity="0" />
+<stop offset="0.65" stop-color="#E2F6FF" stop-opacity="0" />
+<stop offset="0.88" stop-color="#FBFEFF" stop-opacity="0.8" />
+<stop offset="1" stop-color="#F7FCFF" stop-opacity="0.76" />
+</linearGradient>
+<linearGradient id="paint6_linear_0_1" x1="17.561" y1="35" x2="17.561" y2="339" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.48" />
+<stop offset="0.17" stop-color="white" stop-opacity="0.47" />
+<stop offset="0.4" stop-color="#F4FAFF" stop-opacity="0.77" />
+<stop offset="0.62" stop-color="#F2FAFF" stop-opacity="0.62" />
+<stop offset="0.82" stop-color="#CCE7F9" stop-opacity="0.25" />
+<stop offset="1" stop-color="#EAF8FF" stop-opacity="0.26" />
+</linearGradient>
+<linearGradient id="paint7_linear_0_1" x1="41" y1="35" x2="41" y2="205" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.48" />
+<stop offset="0.17" stop-color="white" stop-opacity="0.47" />
+<stop offset="0.4" stop-color="#F4FAFF" stop-opacity="0.77" />
+<stop offset="0.62" stop-color="#F2FAFF" stop-opacity="0.62" />
+<stop offset="0.82" stop-color="#CCE7F9" stop-opacity="0.25" />
+<stop offset="1" stop-color="#EAF8FF" stop-opacity="0.26" />
+</linearGradient>
+<linearGradient id="paint8_linear_0_1" x1="104.559" y1="33" x2="104.559" y2="338" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.6" />
+<stop offset="0.22" stop-color="white" stop-opacity="0.89" />
+<stop offset="0.42" stop-color="#FAFFFF" stop-opacity="0.96" />
+<stop offset="0.63" stop-color="#F1FAFF" stop-opacity="0.62" />
+<stop offset="0.9" stop-color="#D4EBF9" stop-opacity="0.24" />
+<stop offset="1" stop-color="white" stop-opacity="0.13" />
+</linearGradient>
+<radialGradient id="paint9_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(45 334) rotate(18) scale(9 5)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<radialGradient id="paint10_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(132 177) rotate(-25) scale(2.10001 5)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<radialGradient id="paint11_radial_0_1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(120 119) rotate(-20) scale(1.15 3.25)">
+<stop stop-color="white" stop-opacity="0.88" />
+<stop offset="0.34" stop-color="#F4FBFF" stop-opacity="0.6" />
+<stop offset="0.7" stop-color="#E7F6FF" stop-opacity="0.22" />
+<stop offset="1" stop-color="#E2F5FF" stop-opacity="0" />
+</radialGradient>
+<linearGradient id="paint12_linear_0_1" x1="28" y1="340" x2="28" y2="361.75" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B4D9EF" stop-opacity="0" />
+<stop offset="0.35" stop-color="#C8E7FC" stop-opacity="0.22" />
+<stop offset="0.57" stop-color="#2E5274" stop-opacity="0.81" />
+<stop offset="0.78" stop-color="#284D70" stop-opacity="0.87" />
+<stop offset="0.92" stop-color="#D5EDFC" stop-opacity="0.8" />
+<stop offset="1" stop-color="#E7F9FF" stop-opacity="0.83" />
+</linearGradient>
+<linearGradient id="paint13_linear_0_1" x1="30" y1="345" x2="150" y2="345" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E5F7FF" stop-opacity="0" />
+<stop offset="0.15" stop-color="white" stop-opacity="0.95" />
+<stop offset="0.3" stop-color="#E7F6FF" stop-opacity="0.63" />
+<stop offset="0.49" stop-color="#A6CCE8" stop-opacity="0.3" />
+<stop offset="0.72" stop-color="#EBF8FF" stop-opacity="0.71" />
+<stop offset="0.84" stop-color="white" stop-opacity="0.95" />
+<stop offset="1" stop-color="#F5FBFF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint14_linear_0_1" x1="41" y1="352.4" x2="139" y2="352.4" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E5F7FF" stop-opacity="0" />
+<stop offset="0.15" stop-color="white" stop-opacity="0.95" />
+<stop offset="0.3" stop-color="#E7F6FF" stop-opacity="0.63" />
+<stop offset="0.49" stop-color="#A6CCE8" stop-opacity="0.3" />
+<stop offset="0.72" stop-color="#EBF8FF" stop-opacity="0.71" />
+<stop offset="0.84" stop-color="white" stop-opacity="0.95" />
+<stop offset="1" stop-color="#F5FBFF" stop-opacity="0" />
+</linearGradient>
+<linearGradient id="paint15_linear_0_1" x1="45" y1="335.6" x2="135" y2="335.6" gradientUnits="userSpaceOnUse">
+<stop stop-color="#D5EFFF" stop-opacity="0.1" />
+<stop offset="0.23" stop-color="#D5EFFF" stop-opacity="0.83" />
+<stop offset="0.48" stop-color="#EAF9FF" stop-opacity="0.48" />
+<stop offset="0.72" stop-color="#D5EFFF" stop-opacity="0.83" />
+<stop offset="1" stop-color="#D5EFFF" stop-opacity="0.1" />
+</linearGradient>
+<linearGradient id="paint16_linear_0_1" x1="59.3" y1="6.80005" x2="120.7" y2="6.80005" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F7FCFF" />
+<stop offset="0.042" stop-color="#EFF9FF" />
+<stop offset="0.092" stop-color="#496C8D" />
+<stop offset="0.165" stop-color="#233C5B" />
+<stop offset="0.258" stop-color="#A2C1DA" stop-opacity="0.89" />
+<stop offset="0.37" stop-color="#D5E9F8" stop-opacity="0.75" />
+<stop offset="0.58" stop-color="#ACD2E9" stop-opacity="0.55" />
+<stop offset="0.775" stop-color="#B9D5EC" stop-opacity="0.84" />
+<stop offset="0.83" stop-color="#F6FCFF" />
+<stop offset="0.895" stop-color="#F9FEFF" />
+<stop offset="0.943" stop-color="#4D7192" />
+<stop offset="1" stop-color="#F4FDFF" />
+</linearGradient>
+<linearGradient id="paint17_linear_0_1" x1="59.4" y1="6.80005" x2="120.6" y2="6.80005" gradientUnits="userSpaceOnUse">
+<stop stop-color="#EAF7FF" />
+<stop offset="0.17" stop-color="#F9FDFF" />
+<stop offset="0.42" stop-color="#93B6CE" />
+<stop offset="0.65" stop-color="#EBF9FF" />
+<stop offset="0.84" stop-color="#F8FDFF" />
+<stop offset="1" stop-color="#BCD9EE" />
+</linearGradient>
+<linearGradient id="paint18_linear_0_1" x1="64.5" y1="8.71008" x2="64.5" y2="18.7901" gradientUnits="userSpaceOnUse">
+<stop stop-color="#142F4E" stop-opacity="0.86" />
+<stop offset="0.19" stop-color="#355A7C" stop-opacity="0.82" />
+<stop offset="0.42" stop-color="#5F88A7" stop-opacity="0.58" />
+<stop offset="0.66" stop-color="#779DB9" stop-opacity="0.54" />
+<stop offset="1" stop-color="#A5CDE4" stop-opacity="0.32" />
+</linearGradient>
+</defs>
+</svg>`;
+const LEVELS = [{"tab": "Normal", "title": "Bölüm 1", "rows": [3, 3], "width": 84, "bottles": [["pembe", "sarı", "mavi"], ["mor", "pembe", "yeşil"], ["mavi", "yeşil", "sarı"], ["yeşil", "mavi", "mor"], ["mor", "sarı", "pembe"], []]}, {"tab": "Buzlu", "title": "Bölüm 2", "rows": [5, 5], "width": 64, "bottles": [["mavi", "sarı", "pembe"], ["mavi", "mor", "pembe"], ["mor", "pembe", "yeşil"], ["kırmızı", "turuncu", "sarı"], [], ["yeşil", "mavi", "turuncu"], ["sarı", "mor", "kırmızı"], [], ["turuncu", "kırmızı", "yeşil"], []], "ice": {"1": 1, "8": 2}}, {"tab": "Kilitli", "title": "Bölüm 3", "rows": [3, 4], "width": 68, "bottles": [["mor", "pembe", "sarı"], ["yeşil", "mor", "mavi"], ["turuncu", "mavi", "pembe"], ["mavi", "sarı", "turuncu"], ["pembe", "mor", "yeşil"], ["turuncu", "sarı", "yeşil"], []], "lock": 1, "key": [5, 1]}];
+
+/* ---------- tokens (Figma: Renk koleksiyonu) ---------- */
+const T = {
+  smoke:'#a9c2d5', cream50:'#fdf0e5', cream100:'#f8ebe0', cream200:'#f2dfd2', cream300:'#edcfc4', cream400:'#e2c8b8',
+  ink:'#4b2a25', inkSoft:'#734a43', paper:'#fefcfc', rose300:'#f895b0', rose400:'#f07a9a', rose500:'#e3638a', rose600:'#c4436a', rose700:'#b83d58',
+  slate500:'#6386aa', slate600:'#4a6b8c', slate700:'#4f5f78', gold100:'#fde5bd', gold300:'#fbd262', gold500:'#f1a10b',
+  green300:'#84c262', green500:'#53a652', green700:'#357a37', ice100:'#d6e9f7', ice300:'#aacde7', bronze300:'#db9966', bronze500:'#bd7735'
+};
+const LIQ = { pembe:'#fb85b4', sarı:'#fcc54a', mavi:'#2192f3', yeşil:'#5bb055', mor:'#8f52e9', turuncu:'#fc8a45', kırmızı:'#e0454f' };
+const DISPLAY = '"Lora Variable","Lora",Georgia,serif';
+const BODY = '"Nunito Sans Variable","Nunito Sans",system-ui,sans-serif';
+
+/* ---------- canvas ---------- */
+const W = 390, H = 844;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let DPR = 1, SCALE = 1;
+function fit(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  SCALE = Math.min(innerWidth / W, innerHeight / H) * 0.98;
+  cv.style.width = (W*SCALE)+'px'; cv.style.height = (H*SCALE)+'px';
+  cv.width = Math.round(W*SCALE*DPR); cv.height = Math.round(H*SCALE*DPR);
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- bottle geometry (Figma: Şişe / Tür=Boş, 180×374) ---------- */
+const INNER_D = 'M71 25C73 54 68 81 55 108C43 133 29 153 22 181C11 220 12 258 18 292C23 319 29 338 39 345C55 355 125 355 141 345C151 338 157 319 162 292C168 258 169 220 158 181C151 153 137 133 125 108C112 81 107 54 109 25H71Z';
+const OUTER_D = 'M65 25C67 55 63 77 50 104C38 130 23 149 15.5 179C5 218 5 258 12 295C17 323 25 344 35 352C52 366 128 366 145 352C155 344 163 323 168 295C175 258 175 218 164.5 179C157 149 142 130 130 104C117 77 113 55 115 25H65Z';
+const innerPath = new Path2D(INNER_D), outerPath = new Path2D(OUTER_D);
+const BW = 180, BH = 374, FULL_Y = 150, CAP = 3;
+const LIP_L = {x:70, y:24}, LIP_R = {x:110, y:24}, MOUTH = {x:90, y:16};
+
+function samplePath(d){
+  const tok = d.match(/[MCHZ]|-?[\d.]+/g); let i=0, cx=0, cy=0, pts=[], cmd='';
+  const num=()=>parseFloat(tok[i++]);
+  while(i<tok.length){
+    if(/[MCHZ]/.test(tok[i])) cmd = tok[i++];
+    if(cmd==='M'){cx=num();cy=num();pts.push({x:cx,y:cy});}
+    else if(cmd==='C'){const x1=num(),y1=num(),x2=num(),y2=num(),x=num(),y=num();
+      for(let s=1;s<=18;s++){const t=s/18,u=1-t;pts.push({x:u*u*u*cx+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x, y:u*u*u*cy+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y});}
+      cx=x;cy=y;}
+    else if(cmd==='H'){cx=num();pts.push({x:cx,y:cy});}
+    else if(cmd==='Z'){break;}
+  }
+  return pts;
+}
+const POLY = samplePath(INNER_D);
+function rot(p,c,s){return {x:p.x*c-p.y*s, y:p.x*s+p.y*c};}
+function areaBelow(poly, cut){ // area of poly where y >= cut
+  const out=[]; const n=poly.length;
+  for(let k=0;k<n;k++){const a=poly[k], b=poly[(k+1)%n]; const ina=a.y>=cut, inb=b.y>=cut;
+    if(ina) out.push(a);
+    if(ina!==inb){const t=(cut-a.y)/(b.y-a.y); out.push({x:a.x+(b.x-a.x)*t, y:cut});}}
+  let A=0; for(let k=0;k<out.length;k++){const a=out[k], b=out[(k+1)%out.length]; A+=a.x*b.y-b.x*a.y;}
+  return Math.abs(A)/2;
+}
+const FULL_VOL = areaBelow(POLY, FULL_Y), UNIT = FULL_VOL/CAP;
+const levelCache = new Map();
+function rotatedPoly(theta){
+  const key = Math.round(theta*2000);
+  if(levelCache.has(key)) return levelCache.get(key);
+  const c=Math.cos(theta), s=Math.sin(theta); const rp = POLY.map(p=>rot(p,c,s));
+  let mn=1e9,mx=-1e9; for(const p of rp){mn=Math.min(mn,p.y);mx=Math.max(mx,p.y);}
+  const o={rp,mn,mx}; if(levelCache.size>4000) levelCache.clear(); levelCache.set(key,o); return o;
+}
+// surface height (in gravity-aligned frame) for a given volume at tilt theta
+function surfaceY(vol, theta){
+  const {rp,mn,mx}=rotatedPoly(theta);
+  if(vol<=0) return mx; let lo=mn, hi=mx;
+  for(let k=0;k<26;k++){const mid=(lo+hi)/2; if(areaBelow(rp,mid)>vol) lo=mid; else hi=mid;}
+  return (lo+hi)/2;
+}
+// tilt where the surface of `units` reaches the lip
+function spillAngle(units, dir){
+  const lip = dir>0 ? LIP_R : LIP_L; const vol = Math.max(units,0.02)*UNIT;
+  let lo=0, hi=2.2;
+  for(let k=0;k<24;k++){const th=(lo+hi)/2*dir; const c=Math.cos(th), s=Math.sin(th);
+    const ly = rot(lip,c,s).y; const sy = surfaceY(vol, th);
+    if(sy<=ly) hi=(lo+hi)/2; else lo=(lo+hi)/2;}
+  return Math.min(hi, 2.05)*dir;
+}
+
+/* ---------- images ---------- */
+function svgImg(svg){const im=new Image(); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); return im;}
+const IMG_BACK = svgImg(BACK_SVG), IMG_FRONT = svgImg(FRONT_SVG);
+
+/* ---------- state ---------- */
+let L, bottles, history, sel=-1, busy=false, anims=[], particles=[], overlay=null, hint=null, toast=null, levelIdx=0, moveCount=0, keyFound=false, lockOpen=false;
+const now=()=>performance.now();
+
+function layoutFor(lv){
+  const n=lv.bottles.length, rows=lv.rows, bw=lv.width, bh=bw*BH/BW;
+  const pos=[]; let k=0; const gapY=32; const totalH = rows.length*bh + (rows.length-1)*gapY;
+  const top = 160 + (520-totalH)/2;
+  rows.forEach((cnt,r)=>{ const gap = Math.min( (W-32-cnt*bw)/(cnt+1), 60 ); const rowW = cnt*bw+(cnt-1)*gap; const x0=(W-rowW)/2;
+    for(let j=0;j<cnt;j++){pos.push({x:x0+j*(bw+gap), y:top+r*(bh+gapY)}); k++;} });
+  return {pos,bw,bh};
+}
+function loadLevel(i){
+  levelIdx=i; L=LEVELS[i]; const lay=layoutFor(L);
+  bottles = L.bottles.map((units,bi)=>({
+    units: units.map((c,ui)=>({c, key: L.key && L.key[0]===bi && L.key[1]===ui})),
+    amt: null, x:lay.pos[bi].x, y:lay.pos[bi].y, w:lay.bw, h:lay.bh, lift:0, liftT:0, theta:0, ox:0, oy:0, z:0,
+    wob:0, wobPh:Math.random()*6, done:false, shake:0,
+    ice: L.ice && L.ice[bi]!==undefined ? {need:L.ice[bi], broken:false, crack:0} : null,
+    lock: L.lock===bi ? {open:false, t:0} : null, glow:0
+  }));
+  bottles.forEach(b=>syncAmt(b)); history=[]; sel=-1; busy=false; anims=[]; particles=[]; overlay=null; hint=null; moveCount=0;
+  keyFound = L.key ? false : true; checkKey(true); refreshDone(true);
+}
+function syncAmt(b){ // contiguous color segments with float amounts (bottom->top)
+  const seg=[]; for(const u of b.units){ const t=seg[seg.length-1]; if(t && t.c===u.c){t.a+=1; if(u.key) t.key=true;} else seg.push({c:u.c,a:1,key:u.key}); }
+  b.amt=seg;
+}
+const completed = ()=>bottles.filter(b=>b.units.length===CAP && b.units.every(u=>u.c===b.units[0].c)).length;
+function blocked(i){ const b=bottles[i]; return (b.ice && !b.ice.broken) || (b.lock && !b.lock.open); }
+function topRun(b){ if(!b.units.length) return [null,0]; const c=b.units[b.units.length-1].c; let n=0; for(let k=b.units.length-1;k>=0&&b.units[k].c===c;k--) n++; return [c,n]; }
+function canPour(i,j){
+  if(i===j||blocked(i)||blocked(j)) return 0; const a=bottles[i], b=bottles[j];
+  const [c,n]=topRun(a); if(!c) return 0; if(b.units.length>=CAP) return 0;
+  if(b.units.length && b.units[b.units.length-1].c!==c) return 0;
+  return Math.min(n, CAP-b.units.length);
+}
+function anyMove(){ for(let i=0;i<bottles.length;i++) for(let j=0;j<bottles.length;j++) if(canPour(i,j)) return true; return false; }
+function snapshot(){ return {u:bottles.map(b=>b.units.map(x=>({...x}))), ice:bottles.map(b=>b.ice?{...b.ice}:null), lock:bottles.map(b=>b.lock?{...b.lock}:null), keyFound, moveCount}; }
+function restore(s){ bottles.forEach((b,i)=>{b.units=s.u[i].map(x=>({...x})); b.ice=s.ice[i]?{...s.ice[i]}:null; b.lock=s.lock[i]?{...s.lock[i]}:null; syncAmt(b); b.wob=Math.max(b.wob,2.5);}); keyFound=s.keyFound; moveCount=s.moveCount; refreshDone(true); }
+
+/* ---------- solver (Renk Prizması) ---------- */
+function solveFrom(){
+  const enc = st=>st.map(b=>b.join('')).join('|');
+  const ice = bottles.map(b=>b.ice&&!b.ice.broken? b.ice.need : 0);
+  const lockI = bottles.findIndex(b=>b.lock&&!b.lock.open);
+  let keyPos=null; bottles.forEach((b,bi)=>b.units.forEach((u,ui)=>{ if(u.key) keyPos=[bi,ui]; }));
+  const colors=Object.keys(LIQ); const code=c=>String.fromCharCode(97+colors.indexOf(c));
+  const start = bottles.map(b=>b.units.map(u=>code(u.c)));
+  const comp = st=>st.filter(b=>b.length===CAP&&b.every(x=>x===b[0])).length;
+  const kf0 = keyFound || !keyPos || bottles[keyPos[0]].units.length<=keyPos[1]+1;
+  const q=[[start,kf0]]; const seen=new Map([[enc(start)+kf0,null]]); let head=0;
+  while(head<q.length && seen.size<120000){
+    const [st,kf]=q[head++];
+    if(st.every(b=>b.length===0||(b.length===CAP&&b.every(x=>x===b[0])))){
+      let k=enc(st)+kf, path=[]; while(seen.get(k)){const [pk,mv]=seen.get(k); path.push(mv); k=pk;} return path.reverse();
+    }
+    const done=comp(st);
+    const blk=i=> (ice[i] && done<ice[i]) || (i===lockI && !kf);
+    for(let i=0;i<st.length;i++){ const a=st[i]; if(!a.length||blk(i)) continue; const c=a[a.length-1]; let n=0; for(let k=a.length-1;k>=0&&a[k]===c;k--) n++;
+      if(n===CAP) continue;
+      for(let j=0;j<st.length;j++){ if(i===j||blk(j)) continue; const b=st[j]; if(b.length>=CAP) continue; if(b.length&&b[b.length-1]!==c) continue; if(!b.length&&n===a.length) continue;
+        const m=Math.min(n,CAP-b.length); const ns=st.slice(); ns[i]=a.slice(0,a.length-m); ns[j]=b.concat(Array(m).fill(c));
+        const nk = kf || (keyPos && ns[keyPos[0]].length<=keyPos[1]+1);
+        const k=enc(ns)+nk; if(!seen.has(k)){seen.set(k,[enc(st)+kf,[i,j]]); q.push([ns,nk]);} } }
+  }
+  // too large for shortest path: depth-first search for any solution
+  const stack=[[start,kf0,[]]]; const vis=new Set([enc(start)+kf0]);
+  while(stack.length && vis.size<400000){
+    const [st,kf,path]=stack.pop();
+    if(st.every(b=>b.length===0||(b.length===CAP&&b.every(x=>x===b[0])))){ path.approx=true; return path; }
+    const done=comp(st); const blk=i=> (ice[i] && done<ice[i]) || (i===lockI && !kf);
+    for(let i=0;i<st.length;i++){ const a=st[i]; if(!a.length||blk(i)) continue; const c=a[a.length-1]; let n=0; for(let k=a.length-1;k>=0&&a[k]===c;k--) n++; if(n===CAP) continue;
+      for(let j=0;j<st.length;j++){ if(i===j||blk(j)) continue; const b=st[j]; if(b.length>=CAP) continue; if(b.length&&b[b.length-1]!==c) continue; if(!b.length&&n===a.length) continue;
+        const m=Math.min(n,CAP-b.length); const ns=st.slice(); ns[i]=a.slice(0,a.length-m); ns[j]=b.concat(Array(m).fill(c));
+        const nk = kf || (keyPos && ns[keyPos[0]].length<=keyPos[1]+1); const k=enc(ns)+nk; if(!vis.has(k)){vis.add(k); stack.push([ns,nk,path.concat([[i,j]])]);} } }
+  }
+  return null;
+}
+
+/* ---------- animation helpers ---------- */
+const ease = t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const easeOut = t=>1-Math.pow(1-t,3);
+function tween(dur, fn, done){ anims.push({t0:now(), dur, fn, done}); }
+function lipWorld(b, lipLocal){ // world position of a local point under current transform
+  const s=b.w/BW; const c=Math.cos(b.theta), sn=Math.sin(b.theta);
+  const a=b.anchor||{x:BW/2,y:BH}; const p={x:lipLocal.x-a.x, y:lipLocal.y-a.y}; const r=rot(p,c,sn);
+  const base=b.pivotWorld||{x:b.x+b.w/2, y:b.y+b.h}; return {x:base.x+r.x*s, y:base.y+r.y*s - b.lift};
+}
+
+/* ---------- input ---------- */
+function hit(px,py){
+  for(let i=bottles.length-1;i>=0;i--){ const b=bottles[i]; if(px>=b.x-6&&px<=b.x+b.w+6&&py>=b.y-24&&py<=b.y+b.h+8) return i; } return -1;
+}
+const BTN = { undo:{x:24,y:752,w:104,h:64,label:'Zaman Damlası',icon:'undo'}, hint:{x:143,y:752,w:104,h:64,label:'Renk Prizması',icon:'hint'}, restart:{x:262,y:752,w:104,h:64,label:'Baştan',icon:'restart'} };
+let pressed=null;
+cv.addEventListener('pointerdown', e=>{
+  const r=cv.getBoundingClientRect(); const px=(e.clientX-r.left)/SCALE, py=(e.clientY-r.top)/SCALE;
+  if(overlay){ const bt=overlay.btn; if(bt && px>=bt.x&&px<=bt.x+bt.w&&py>=bt.y&&py<=bt.y+bt.h){ pressed='ov'; setTimeout(()=>{pressed=null; overlay.kind==='win'? loadLevel((levelIdx+1)%LEVELS.length) : loadLevel(levelIdx);},140);} return; }
+  for(let t=0;t<LEVELS.length;t++){ const tx=tabX(t); if(px>=tx&&px<=tx+100&&py>=92&&py<=124){ loadLevel(t); return; } }
+  for(const k in BTN){ const b=BTN[k]; if(px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h){ pressed=k; setTimeout(()=>pressed=null,140); action(k); return; } }
+  if(busy) return;
+  const i=hit(px,py); hint=null;
+  if(i<0){ if(sel>=0){ lower(sel); sel=-1; } return; }
+  if(sel<0){
+    if(blocked(i)){ bottles[i].shake=1; showToast(bottles[i].ice? 'Buz için '+bottles[i].ice.need+' şişe tamamla.' : 'Kilidi açmak için anahtarı bul.'); return; }
+    if(!bottles[i].units.length){ bottles[i].shake=1; return; }
+    sel=i; raise(i); return;
+  }
+  if(i===sel){ lower(i); sel=-1; return; }
+  const n=canPour(sel,i);
+  if(n){ const s=sel; sel=-1; pour(s,i,n); }
+  else { bottles[i].shake=1; lower(sel); sel=-1; }
+});
+function raise(i){ const b=bottles[i], f=b.lift; tween(160,t=>b.lift=f+(16-f)*easeOut(t)); }
+function lower(i){ const b=bottles[i], f=b.lift; tween(160,t=>b.lift=f*(1-easeOut(t))); }
+function action(k){
+  if(busy) return;
+  if(k==='undo'){ if(!history.length){showToast('Geri alınacak hamle yok.');return;} if(sel>=0){lower(sel);sel=-1;} restore(history.pop()); hint=null; showToast('Zaman Damlası: hamle geri alındı.'); }
+  if(k==='restart'){ loadLevel(levelIdx); }
+  if(k==='hint'){ const p=solveFrom(); if(!p){ showToast('Bu durumdan çözüm yok. Zaman Damlası dene.'); return; } if(!p.length) return; hint={i:p[0][0], j:p[0][1], t0:now(), rest:p.length}; showToast(p.approx? 'Çözüm var, bu hamleyle başla.' : 'Çözüme en az '+p.length+' hamle kaldı.'); }
+}
+function showToast(msg){ toast={msg,t0:now()}; }
+
+/* ---------- pour ---------- */
+function pour(i,j,n){
+  busy=true; history.push(snapshot()); moveCount++;
+  const a=bottles[i], b=bottles[j]; a.z=1;
+  const dir = (b.x+b.w/2) >= (a.x+a.w/2) ? 1 : -1;
+  const lip = dir>0? LIP_R : LIP_L; const s=a.w/BW;
+  const before=a.units.length, after=before-n;
+  const th0 = spillAngle(before, dir), th1 = spillAngle(after, dir);
+  // pivot at the lip: compute rest-world lip position
+  const restLip = {x:a.x+lip.x*s, y:a.y+lip.y*s - a.lift};
+  const tMouth = {x:b.x+MOUTH.x*(b.w/BW), y:b.y+MOUTH.y*(b.w/BW)};
+  const target = {x:tMouth.x - dir*(b.w*0.10), y:tMouth.y - 26};
+  a.anchor = lip; a.pivotWorld = {...restLip}; const lift0=a.lift;
+  const color = a.units[a.units.length-1].c;
+  // segment bookkeeping for continuous transfer
+  const srcSeg = a.amt[a.amt.length-1];
+  let dstSeg = b.amt[b.amt.length-1];
+  if(!dstSeg || dstSeg.c!==color){ dstSeg={c:color,a:0}; b.amt.push(dstSeg); }
+  const srcStart=srcSeg.a, dstStart=dstSeg.a;
+  let prevTheta=0;
+  tween(420, t=>{ const e=ease(t); a.pivotWorld={x:restLip.x+(target.x-restLip.x)*e, y:restLip.y+lift0+(target.y-restLip.y-lift0)*e}; a.lift=lift0*(1-e); a.theta=th0*e*0.96; a.wob+=Math.abs(a.theta-prevTheta)*3; prevTheta=a.theta; },
+  ()=>{
+    a.stream={c:color, t0:now(), on:true, dir};
+    const dur = 300+n*330;
+    tween(dur, t=>{
+      const e=t; a.theta = th0*0.96 + (th1-th0*0.96)*ease(t);
+      const k = n*Math.min(1, Math.max(0,(t-0.08)/0.9));
+      srcSeg.a = srcStart - k; dstSeg.a = dstStart + k; b.wob = Math.max(b.wob, 2.2+1.2*Math.sin(t*20));
+    }, ()=>{
+      // commit model
+      const moved = a.units.splice(a.units.length-n, n); b.units.push(...moved);
+      a.stream.on=false; a.stream.t1=now();
+      const thEnd=a.theta, pw={...a.pivotWorld};
+      tween(440, t=>{ const e=ease(t); a.theta=thEnd*(1-e); a.pivotWorld={x:pw.x+(restLip.x-pw.x)*e, y:pw.y+(restLip.y+lift0-pw.y)*e}; a.wob+=0.12; },
+      ()=>{ a.theta=0; a.anchor=null; a.pivotWorld=null; a.z=0; a.stream=null; a.wob=Math.max(a.wob,3.5); syncAmt(a); syncAmt(b); busy=false; afterMove(); });
+    });
+  });
+}
+function afterMove(){ checkKey(false); refreshDone(false); checkIce(); setTimeout(checkEnd, 380); }
+function refreshDone(silent){ bottles.forEach(b=>{ const d=b.units.length===CAP&&b.units.every(u=>u.c===b.units[0].c); if(d&&!b.done&&!silent){ burst(b, LIQ[b.units[0].c], 26); b.glow=1; } b.done=d; }); }
+function checkIce(){ const done=completed(); bottles.forEach(b=>{ if(b.ice&&!b.ice.broken&&done>=b.ice.need){ b.ice.broken=true; shatter(b); showToast('Buz kırıldı!'); } }); }
+function checkKey(silent){
+  if(keyFound) return; bottles.forEach((b,bi)=>{ const k=b.units.findIndex(u=>u.key); if(k>=0 && k===b.units.length-1){ keyFound=true; b.units[k].key=false; syncAmt(b);
+      const lk=bottles.find(x=>x.lock); if(lk){ if(silent){lk.lock.open=true;} else { flyKey(b,lk); } } } });
+}
+function checkEnd(){
+  if(busy) return;
+  if(bottles.every(b=>b.units.length===0||(b.units.length===CAP&&b.units.every(u=>u.c===b.units[0].c)))){ overlay={kind:'win',t0:now()}; for(let k=0;k<5;k++) setTimeout(()=>burst({x:60+Math.random()*270,y:200+Math.random()*300,w:0,h:0}, [T.gold300,T.rose300,'#fff'][k%3], 30),k*140); return; }
+  if(!anyMove()) overlay={kind:'lose',t0:now()};
+}
+
+/* ---------- particles ---------- */
+function burst(b,col,n){ const cx=b.x+b.w/2, cy=b.y+b.h*0.35; for(let k=0;k<n;k++){ const a=Math.random()*Math.PI*2, v=40+Math.random()*120; particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,life:1,dec:.9+Math.random()*.6,r:1.5+Math.random()*2.5,col,kind:'spark'}); } }
+function shatter(b){ for(let k=0;k<22;k++){ particles.push({x:b.x+Math.random()*b.w,y:b.y+b.h*(0.15+Math.random()*0.75),vx:(Math.random()-.5)*160,vy:-60-Math.random()*120,life:1,dec:1.1,r:3+Math.random()*5,col:T.ice100,kind:'shard',rot:Math.random()*6,vr:(Math.random()-.5)*10}); } }
+function flyKey(from,to){ const s={x:from.x+from.w/2,y:from.y+from.h*0.4}, e={x:to.x+to.w/2,y:to.y+to.h*0.45}; const k={x:s.x,y:s.y,show:true}; particles.push({kind:'key',k,life:1,dec:0}); busy=true;
+  tween(700,t=>{const q=ease(t); k.x=s.x+(e.x-s.x)*q; k.y=s.y+(e.y-s.y)*q - Math.sin(q*Math.PI)*70;},()=>{k.show=false; to.lock.open=true; burst(to,T.gold300,30); showToast('Kilit açıldı!'); busy=false; setTimeout(checkEnd,300);}); }
+
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); }
+function shade(hex,amt){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const f=amt<0?0:255, p=Math.abs(amt); r=Math.round(r+(f-r)*p); g=Math.round(g+(f-g)*p); b=Math.round(b+(f-b)*p); return `rgb(${r},${g},${b})`; }
+
+function drawBottle(b, t){
+  const s=b.w/BW; let shakeX=0; if(b.shake>0){ shakeX=Math.sin(t/22)*5*b.shake; b.shake=Math.max(0,b.shake-0.05); }
+  ctx.save();
+  // local transform
+  if(b.pivotWorld){ ctx.translate(b.pivotWorld.x+shakeX, b.pivotWorld.y - b.lift); ctx.scale(s,s); ctx.rotate(b.theta); ctx.translate(-b.anchor.x,-b.anchor.y); }
+  else { ctx.translate(b.x+shakeX, b.y - b.lift); ctx.scale(s,s); }
+  // shadow on table (only when resting)
+  if(!b.pivotWorld){ ctx.save(); ctx.globalAlpha=.18; ctx.fillStyle='#35506b'; ctx.beginPath(); ctx.ellipse(90,366+b.lift/s,70,8,0,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  if(b.glow>0){ ctx.save(); ctx.globalAlpha=b.glow*.55; ctx.shadowColor=LIQ[b.units[0]?.c]||T.gold300; ctx.shadowBlur=40; ctx.fill(outerPath); ctx.restore(); b.glow=Math.max(0,b.glow-0.012); }
+  if(IMG_BACK.complete) ctx.drawImage(IMG_BACK,0,0,BW,BH);
+  drawLiquid(b,t,s);
+  if(IMG_FRONT.complete) ctx.drawImage(IMG_FRONT,0,0,BW,BH);
+  if(b.ice && !b.ice.broken) drawIce(b,t);
+  if(b.lock && !b.lock.open) drawLock(b,t);
+  ctx.restore();
+}
+function drawLiquid(b,t,s){
+  const th=b.theta; const c=Math.cos(th), sn=Math.sin(th);
+  const anc = b.pivotWorld? b.anchor : {x:0,y:0};
+  ctx.save(); ctx.clip(innerPath);
+  // switch to gravity-aligned frame: q = R(th) * p
+  ctx.rotate(-th);
+  b.wob *= 0.965; const amp = Math.min(b.wob, 7);
+  const ph = t/1000*7 + b.wobPh;
+  let cum=0; const surf=[];
+  for(const seg of b.amt){ cum+=Math.max(seg.a,0); surf.push(surfaceY(cum*UNIT, th)); }
+  const X0=-260, X1=260;
+  const wave=(x,k)=> amp*Math.sin(x*0.055+ph+k*1.7)*0.6 + 0.9*Math.sin(t/1000*1.4+x*0.035+k);
+  for(let k=b.amt.length-1;k>=0;k--){
+    const seg=b.amt[k]; if(seg.a<=0.001) continue; const y=surf[k]; const col=LIQ[seg.c];
+    ctx.beginPath(); ctx.moveTo(X0, 500);
+    for(let x=X0;x<=X1;x+=10) ctx.lineTo(x, y+wave(x,k));
+    ctx.lineTo(X1,500); ctx.closePath();
+    const yb = k>0? surf[k-1] : y+120;
+    const g=ctx.createLinearGradient(0,y,0,Math.max(yb,y+30)); g.addColorStop(0,shade(col,.28)); g.addColorStop(.35,col); g.addColorStop(1,shade(col,-.22));
+    ctx.fillStyle=g; ctx.fill();
+    // glossy surface rim
+    ctx.beginPath(); for(let x=X0;x<=X1;x+=10){ const yy=y+wave(x,k)+2; x===X0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);} ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=3; ctx.stroke();
+    ctx.beginPath(); for(let x=X0;x<=X1;x+=10){ const yy=y+wave(x,k)+7; x===X0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);} ctx.strokeStyle=shade(col,.45); ctx.globalAlpha=.35; ctx.lineWidth=5; ctx.stroke(); ctx.globalAlpha=1;
+  }
+  b.amt.forEach((seg,k)=>{ if(seg.key && seg.a>0.001) drawKeyIn(b,k,surf,th); });
+  // potion sparkle: tiny rising bubbles inside liquid
+  if(b.amt.length && cum>0.05){ const top=surf[surf.length-1];
+    ctx.globalCompositeOperation='screen';
+    for(let k=0;k<6;k++){ const seed=(k*97+b.wobPh*13)%1; const px=-40+((k*53+b.x)%80)+ 90*Math.cos(th) ; const life=((t/1000*0.35+seed+k*.17)%1);
+      const py = top + 8 + (1-life)*Math.max(10,(360-top)); ctx.globalAlpha=.25*(Math.sin(life*Math.PI)); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(px+Math.sin(life*9+k)*4, py, 2+k%3, 0, Math.PI*2); ctx.fill(); }
+    ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over';
+  }
+  ctx.restore();
+  // inner depth shading in local frame (glassy volume)
+  ctx.save(); ctx.clip(innerPath); const g2=ctx.createLinearGradient(14,0,166,0); g2.addColorStop(0,'rgba(20,40,70,.22)'); g2.addColorStop(.22,'rgba(255,255,255,.10)'); g2.addColorStop(.55,'rgba(255,255,255,0)'); g2.addColorStop(1,'rgba(20,40,70,.25)'); ctx.fillStyle=g2; ctx.globalCompositeOperation='source-atop'; ctx.fillRect(0,0,BW,BH); ctx.restore();
+}
+function drawKeyIn(b,k,surf,th){
+  const y = (surf[k] + (k>0?surf[k-1]:surf[k]+60))/2; ctx.save(); ctx.translate(90*Math.cos(th)+ (0) , y); ctx.rotate(-0.5); drawKeyShape(0,0,1.25); ctx.restore();
+}
+function drawKeyShape(x,y,sc){ ctx.save(); ctx.translate(x,y); ctx.scale(sc,sc); const g=ctx.createLinearGradient(-20,-10,20,10); g.addColorStop(0,T.gold300); g.addColorStop(1,T.gold500);
+  ctx.fillStyle=g; ctx.strokeStyle=T.bronze500; ctx.lineWidth=2;
+  for(let p=0;p<4;p++){ ctx.beginPath(); ctx.arc(-16+Math.cos(p*Math.PI/2)*5,Math.sin(p*Math.PI/2)*5,5,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.roundRect(-10,-2.5,30,5,2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.roundRect(12,0,4,8,1); ctx.roundRect(18,0,3,6,1); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=T.rose400; ctx.beginPath(); ctx.arc(-16,0,3,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+function drawIce(b,t){
+  ctx.save(); ctx.globalAlpha=.62; const g=ctx.createLinearGradient(0,40,180,360); g.addColorStop(0,'#f4fbff'); g.addColorStop(.5,T.ice100); g.addColorStop(1,T.ice300); ctx.fillStyle=g; ctx.fill(outerPath);
+  ctx.globalAlpha=.9; ctx.strokeStyle='#ffffff'; ctx.lineWidth=5; ctx.stroke(outerPath);
+  ctx.strokeStyle=T.ice300; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(40,170); ctx.lineTo(70,205); ctx.lineTo(58,250); ctx.moveTo(140,140); ctx.lineTo(118,190); ctx.lineTo(135,230); ctx.lineTo(120,290); ctx.stroke();
+  ctx.globalAlpha=1; const need=b.ice.need - completed(); ctx.fillStyle=T.slate500; ctx.beginPath(); ctx.arc(90,200,30,0,Math.PI*2); ctx.fill(); ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.stroke();
+  ctx.fillStyle=T.paper; ctx.font=`700 36px ${DISPLAY}`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(Math.max(need,0)),90,203); ctx.restore();
+}
+function drawLock(b,t){
+  ctx.save(); ctx.strokeStyle=T.bronze500; ctx.lineWidth=9; ctx.lineCap='round';
+  for(const [y1,y2] of [[150,260],[260,150]]){ ctx.beginPath(); ctx.moveTo(6,y1); ctx.lineTo(174,y2); ctx.setLineDash([16,8]); ctx.stroke(); }
+  ctx.setLineDash([]); const g=ctx.createLinearGradient(60,180,120,250); g.addColorStop(0,T.gold300); g.addColorStop(1,T.bronze300);
+  ctx.fillStyle=g; ctx.strokeStyle=T.bronze500; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(90,186,18,Math.PI,0); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(62,186,56,46,12); ctx.fill(); ctx.stroke(); ctx.fillStyle=T.rose600; ctx.beginPath(); ctx.arc(90,204,6,0,Math.PI*2); ctx.fill(); ctx.fillRect(87,206,6,12); ctx.restore();
+}
+function drawStream(b,t){
+  const st=b.stream; if(!st) return; const tgt=bottles.find(x=>x!==b && x.wob>=2 && x.amt) ;
+  const lip = st.dir>0? LIP_R:LIP_L; const p0=lipWorld(b,lip);
+  let alpha=1; if(!st.on){ alpha=Math.max(0,1-(now()-st.t1)/160); if(alpha<=0) return; }
+  const grow=Math.min(1,(now()-st.t0)/140);
+  const p1={x:p0.x+st.dir*4, y:p0.y+ (40+30)*grow};
+  const col=LIQ[st.c]; ctx.save(); ctx.globalAlpha=alpha;
+  const g=ctx.createLinearGradient(p0.x-4,0,p0.x+4,0); g.addColorStop(0,shade(col,-.15)); g.addColorStop(.5,shade(col,.35)); g.addColorStop(1,shade(col,-.1));
+  ctx.strokeStyle=g; ctx.lineCap='round';
+  ctx.lineWidth=6; ctx.beginPath(); ctx.moveTo(p0.x,p0.y); ctx.bezierCurveTo(p0.x+st.dir*7,p0.y+8,p1.x,p1.y-30,p1.x,p1.y); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(p0.x-1,p0.y+2); ctx.bezierCurveTo(p0.x+st.dir*6,p0.y+10,p1.x-1.5,p1.y-30,p1.x-1.5,p1.y); ctx.stroke();
+  // droplets
+  for(let k=0;k<4;k++){ const q=((t/260)+k/4)%1; ctx.fillStyle=shade(col,.2); ctx.globalAlpha=alpha*(1-q)*.8; ctx.beginPath(); ctx.arc(p1.x+Math.sin(k*7+t/90)*6, p1.y-4+q*10, 1.6+(k%2), 0, Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+function drawUI(t){
+  // top: resources (placeholder pills from Figma)
+  pill(16,40,96,40); coin(36,60,12); text('754',62,61,`700 18px ${DISPLAY}`,T.ink,'left');
+  pill(124,40,120,40); heart(144,60,12); text('26:51',166,61,`700 18px ${DISPLAY}`,T.ink,'left');
+  // level band
+  const bt=L.title; ctx.save(); ctx.shadowColor=T.slate600; ctx.shadowOffsetY=2; rr(W/2-90,132,180,44,22); ctx.fillStyle=T.slate500; ctx.fill(); ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.lineWidth=2; rr(W/2-87,135,174,38,19); ctx.stroke(); text(bt,W/2,155,`700 22px ${DISPLAY}`,T.paper,'center');
+  // level tabs
+  for(let k=0;k<LEVELS.length;k++){ const x=tabX(k); rr(x,92,100,32,16); ctx.fillStyle = k===levelIdx? T.rose500 : 'rgba(248,235,224,.85)'; ctx.fill(); text(LEVELS[k].tab, x+50, 109, `700 15px ${DISPLAY}`, k===levelIdx? T.paper: T.inkSoft,'center'); }
+  text('Hamle '+moveCount, W-20, 61, `800 14px ${BODY}`, T.slate700, 'right');
+  // tray
+  ctx.save(); ctx.shadowColor='rgba(74,107,140,.22)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6; rr(12,740,366,88,24); ctx.fillStyle=T.cream100; ctx.fill(); ctx.restore();
+  for(const k in BTN){ const b=BTN[k]; const dn = pressed===k? 2:0; ctx.save(); ctx.shadowColor=T.cream400; ctx.shadowOffsetY=dn?0:2; rr(b.x,b.y+dn,b.w,b.h-6,14); const g=ctx.createLinearGradient(0,b.y,0,b.y+b.h); g.addColorStop(0,T.cream50); g.addColorStop(1,T.cream200); ctx.fillStyle=g; ctx.fill(); ctx.restore();
+    icon(b.icon, b.x+b.w/2, b.y+20+dn); text(b.label, b.x+b.w/2, b.y+45+dn, `700 11.5px ${DISPLAY}`, T.ink, 'center'); }
+}
+function tabX(k){ const total=LEVELS.length*100+(LEVELS.length-1)*10; return (W-total)/2 + k*110; }
+function pill(x,y,w,h){ ctx.save(); ctx.shadowColor='rgba(75,42,37,.14)'; ctx.shadowBlur=6; ctx.shadowOffsetY=2; rr(x,y,w,h,h/2); ctx.fillStyle=T.cream100; ctx.fill(); ctx.restore(); }
+function text(s,x,y,font,col,al){ ctx.font=font; ctx.fillStyle=col; ctx.textAlign=al; ctx.textBaseline='middle'; ctx.fillText(s,x,y); }
+function coin(x,y,r){ const g=ctx.createRadialGradient(x-3,y-3,1,x,y,r); g.addColorStop(0,'#fff2b8'); g.addColorStop(.5,T.gold300); g.addColorStop(1,T.gold500); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); ctx.strokeStyle=T.gold500; ctx.lineWidth=1.5; ctx.stroke(); }
+function heart(x,y,r){ ctx.save(); ctx.translate(x,y); const g=ctx.createLinearGradient(0,-r,0,r); g.addColorStop(0,'#ffb3cb'); g.addColorStop(1,T.rose500); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,r*.9); ctx.bezierCurveTo(-r*1.6,-r*.2,-r*.7,-r*1.3,0,-r*.45); ctx.bezierCurveTo(r*.7,-r*1.3,r*1.6,-r*.2,0,r*.9); ctx.fill(); ctx.restore(); }
+function icon(kind,x,y){ ctx.save(); ctx.translate(x,y); ctx.lineCap='round'; ctx.lineJoin='round';
+  if(kind==='undo'){ // hourglass (Zaman Damlası)
+    ctx.fillStyle=T.gold500; ctx.fillRect(-10,-12,20,3); ctx.fillRect(-10,9,20,3); ctx.fillStyle='rgba(210,235,250,.9)'; ctx.beginPath(); ctx.moveTo(-8,-9); ctx.lineTo(8,-9); ctx.lineTo(1.5,0); ctx.lineTo(8,9); ctx.lineTo(-8,9); ctx.lineTo(-1.5,0); ctx.closePath(); ctx.fill(); ctx.strokeStyle=T.slate500; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle=T.rose400; ctx.beginPath(); ctx.moveTo(-5,8.5); ctx.lineTo(5,8.5); ctx.lineTo(0,3); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(-4,-6); ctx.lineTo(4,-6); ctx.lineTo(0,-1.5); ctx.closePath(); ctx.fill(); }
+  if(kind==='hint'){ // prism
+    const g=ctx.createLinearGradient(-10,-10,10,10); g.addColorStop(0,'#f3e9ff'); g.addColorStop(1,'#c9b3f5'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,-12); ctx.lineTo(11,10); ctx.lineTo(-11,10); ctx.closePath(); ctx.fill(); ctx.strokeStyle='#8f52e9'; ctx.lineWidth=1.2; ctx.stroke();
+    ['#e0454f','#fcc54a','#5bb055','#2192f3'].forEach((c,k)=>{ctx.strokeStyle=c; ctx.lineWidth=1.6; ctx.beginPath(); ctx.moveTo(4,0+k*1.6); ctx.lineTo(14,-2+k*3); ctx.stroke();}); }
+  if(kind==='restart'){ ctx.strokeStyle=T.rose400; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(0,0,9,-2.6,0.9); ctx.stroke(); ctx.beginPath(); ctx.arc(0,0,9,0.55,2.9); ctx.strokeStyle=T.rose500; ctx.stroke(); ctx.fillStyle=T.rose400; ctx.beginPath(); ctx.moveTo(6,8); ctx.lineTo(12,4); ctx.lineTo(11,11); ctx.fill(); }
+  ctx.restore(); }
+
+function drawOverlay(t){
+  if(!overlay) return; const a=Math.min(1,(t-overlay.t0)/300); ctx.save(); ctx.globalAlpha=a*.45; ctx.fillStyle='#4a6b8c'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=a;
+  const y=300 - (1-easeOut(a))*30; ctx.save(); ctx.shadowColor='rgba(74,107,140,.3)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6; rr(55,y,280,150,24); ctx.fillStyle=T.cream100; ctx.fill(); ctx.restore();
+  ctx.strokeStyle=T.rose400; ctx.lineWidth=3; rr(61,y+6,268,138,20); ctx.stroke();
+  const win=overlay.kind==='win'; text(win?'Zafer!':'Yenilgi!', W/2, y+62, `700 44px ${DISPLAY}`, T.rose700, 'center');
+  text(win? moveCount+' hamlede çözdün.' : 'Geçerli hamle kalmadı.', W/2, y+110, `600 15px ${BODY}`, T.slate700, 'center');
+  const bt={x:85,y:y+180,w:220,h:60}; overlay.btn=bt; const dn=pressed==='ov'?2:0;
+  ctx.save(); ctx.shadowColor=T.rose700; ctx.shadowOffsetY=dn?0:2; rr(bt.x,bt.y+dn,bt.w,bt.h,30); const g=ctx.createLinearGradient(0,bt.y,0,bt.y+bt.h); g.addColorStop(0,T.rose300); g.addColorStop(1,T.rose500); ctx.fillStyle=g; ctx.fill(); ctx.restore();
+  text(win?'Devam Et':'Tekrar Dene', W/2, bt.y+31+dn, `700 24px ${DISPLAY}`, T.paper, 'center'); ctx.restore();
+}
+function drawParticles(dt){
+  for(const p of particles){
+    if(p.kind==='key'){ if(p.k.show){ ctx.save(); ctx.translate(p.k.x,p.k.y); drawKeyShape(0,0,0.9); ctx.restore(); } continue; }
+    p.vy+=180*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=p.dec*dt;
+    ctx.save(); ctx.globalAlpha=Math.max(0,p.life);
+    if(p.kind==='shard'){ p.rot+=p.vr*dt; ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.col; ctx.strokeStyle='#fff'; ctx.beginPath(); ctx.moveTo(-p.r,0); ctx.lineTo(0,-p.r*1.4); ctx.lineTo(p.r,0); ctx.lineTo(0,p.r); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    else { ctx.fillStyle=p.col; ctx.shadowColor=p.col; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); }
+    ctx.restore();
+  }
+  particles = particles.filter(p=>p.kind==='key'? p.k.show : p.life>0);
+}
+let last=now();
+function frame(){
+  const t=now(), dt=Math.min(.05,(t-last)/1000); last=t;
+  for(const a of anims.slice()){ const k=Math.min(1,(t-a.t0)/a.dur); a.fn(k); if(k>=1){ anims.splice(anims.indexOf(a),1); a.done&&a.done(); } }
+  ctx.setTransform(DPR*SCALE,0,0,DPR*SCALE,0,0);
+  ctx.fillStyle=T.smoke; ctx.fillRect(0,0,W,H);
+  drawUI(t);
+  const order=bottles.map((b,i)=>i).sort((p,q)=>bottles[p].z-bottles[q].z);
+  for(const i of order){ const b=bottles[i]; if(hint && (hint.i===i||hint.j===i)){ ctx.save(); const pulse=.5+.5*Math.sin((t-hint.t0)/180); ctx.globalAlpha=.35+.35*pulse; ctx.fillStyle= hint.i===i? T.gold300 : '#ffffff'; ctx.shadowColor=T.gold300; ctx.shadowBlur=24; rr(b.x-8,b.y-12-b.lift,b.w+16,b.h+20,20); ctx.fill(); ctx.restore(); }
+    drawBottle(b,t); }
+  for(const b of bottles) drawStream(b,t);
+  drawParticles(dt);
+  if(toast){ const age=t-toast.t0; if(age>2200) toast=null; else { const a=Math.min(1,age/150, (2200-age)/250); ctx.save(); ctx.globalAlpha=a; ctx.font=`700 15px ${BODY}`; const w=ctx.measureText(toast.msg).width+36; rr((W-w)/2,692,w,36,18); ctx.fillStyle='rgba(79,95,120,.92)'; ctx.fill(); text(toast.msg,W/2,710,`700 15px ${BODY}`,T.paper,'center'); ctx.restore(); } }
+  drawOverlay(t);
+  requestAnimationFrame(frame);
+}
+document.fonts && document.fonts.load(`700 20px "Lora Variable"`).catch(()=>{});
+loadLevel(0); requestAnimationFrame(frame);
+window.__LS = { solveFrom, get bottles(){return bottles;}, pour:(i,j)=>{const n=canPour(i,j); if(n&&!busy) pour(i,j,n); return n;}, loadLevel, get busy(){return busy;}, get overlay(){return overlay;} };
+</script>
+</body>
+</html>
